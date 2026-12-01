@@ -1,0 +1,26 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{
+ const page=await browser.newPage({viewport:{width:1360,height:960}}),errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.goto(process.env.EVOLAB_URL||'http://127.0.0.1:8153/')
+ await page.waitForFunction(()=>document.querySelector('#tick').textContent!=='Tick 0'&&document.querySelector('#tick').textContent.length)
+ await page.locator('#pause').click();await page.getByText('Resume',{exact:true}).waitFor()
+ const tick=await page.locator('#tick').textContent();await page.locator('#step').click()
+ await page.waitForFunction(t=>document.querySelector('#tick').textContent!==t,tick)
+ await page.locator('#first').click();await page.locator('#track').waitFor()
+ await page.locator('#metric').selectOption('diversity');await page.locator('#plus').click();await page.locator('#fit').click()
+ await page.getByRole('button',{name:'Lineages',exact:true}).click()
+ await page.getByRole('button',{name:'Compare',exact:true}).click();assert.equal(await page.locator('#panel tr').count(),9)
+ const dl=page.waitForEvent('download');await page.locator('#save').click();const path=await (await dl).path()
+ await page.locator('#configure').click();await page.locator('#protocol').selectOption('1');await page.locator('#seed').fill('7');await page.getByRole('button',{name:'Start experiment'}).click();await page.getByText('● LIVE / SEED 7').waitFor()
+ const chooser=page.waitForEvent('filechooser');await page.locator('#restore').click();await (await chooser).setFiles(path);await page.getByText('Ⅱ PAUSED / SEED 42').waitFor()
+ await page.getByRole('button',{name:'Specimen',exact:true}).click()
+ await page.screenshot({path:'docs/desktop.png',fullPage:true})
+ await page.setViewportSize({width:390,height:844});await page.screenshot({path:'docs/mobile.png',fullPage:true})
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ assert.deepEqual(errors,[]);console.log('PASS desktop, mobile, controls, inspector, comparison, file round-trip and console checks')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

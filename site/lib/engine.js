@@ -1,9 +1,11 @@
+import {validate} from './validation.js'
 import {capacity,climate,terrain,renew,clamp} from './environment.js'
 import {defaults} from './presets.js'
 export function traits(g){return {size:.65+g[0],speed:.12+.5*g[1],efficiency:.7+.6*g[2],sense:1+3*g[3],diet:g[4],optimum:g[5]-.5,threshold:10+8*g[6],lifespan:320+400*g[7]}}
 export class World{
  constructor(settings={},seed=42){
-  this.c={...defaults,...settings}
+  this.c=Object.fromEntries(Object.keys(defaults).map(k=>[k,settings[k]??defaults[k]]))
+  for(const [k,v] of Object.entries(defaults))if(typeof this.c[k]!==typeof v)throw Error('Invalid '+k)
   for(const [k,min,max] of [['width',12,160],['height',10,100],['initial',0,4000],['food',0,20],['regen',0,1],['mutation',0,1]]){
    const v=this.c[k]; if(!Number.isFinite(v)||v<min||v>max||(['width','height','initial'].includes(k)&&!Number.isInteger(v)))throw Error('Invalid '+k)
   }
@@ -70,5 +72,8 @@ export class World{
   this.history.push(row);if(this.history.length>500)this.history.shift();return row
  }
  save(){return JSON.stringify(this)}
- static restore(s){const o=JSON.parse(s);if(!o.c||!Array.isArray(o.a)||o.food?.length!==o.c.width*o.c.height||!Array.isArray(o.history)||!o.history.length)throw Error('Invalid snapshot');return Object.assign(Object.create(World.prototype),o)}
+ static restore(s){const o=JSON.parse(s);validate(o);const checked=new World({...o.c,initial:0});checked.c.initial=o.c.initial
+  if(!Number.isInteger(o.c.initial)||o.c.initial<0||o.c.initial>4000)throw Error('Invalid initial count')
+  o.c=checked.c;for(const a of o.a)a.p=traits(a.g)
+  for(const k of Object.keys(checked))checked[k]=o[k];return checked}
 }

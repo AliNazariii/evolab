@@ -1,0 +1,4 @@
+100 founders, 142 endpoint, 0.23 ms/tick
+1000 founders, 859 endpoint, 1.30 ms/tick
+3000 founders, 923 endpoint, 3.34 ms/tick
+Long run: 10000 ticks, 335 survivors, 8283 births, 8048 deaths, 7359 retained pedigree records.

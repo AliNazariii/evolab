@@ -1,0 +1,93 @@
+import {presets,defaults} from './lib/presets.js'
+import {World} from './lib/engine.js'
+const $=id=>document.getElementById(id),worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
+const send=(cmd,props={})=>worker.postMessage({cmd,...props}),fmt=n=>Number(n).toLocaleString('en',{maximumFractionDigits:2})
+const colors=['#c5e890','#f7b984','#accde7','#e3abc8']
+const cluster=a=>2*Number(a.g[0]>=.5)+Number(a.g[5]>=.5)
+let world,running,selected=null,follow=false,tab='Specimen',preset=0,zoom=1,pan=[0,0],transform,archive='',upload
+function download(name,data){const url=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function pick(fn){upload=fn;$('upload').value='';$('upload').click()}
+$('upload').onchange=async e=>{try{await upload(await e.target.files[0].text())}catch(err){$('notice').textContent=err.message}}
+function modal(html){$('modal').innerHTML=html;if(!$('dialog').open)$('dialog').showModal()}
+function reset(c,seed){selected=null;follow=false;pan=[0,0];zoom=1;send('new',{c,seed});$('habitat').textContent=presets[preset][0]}
+function canvas(id){
+ const el=$(id),r=el.getBoundingClientRect(),d=devicePixelRatio
+ if(el.width!==Math.round(r.width*d)||el.height!==Math.round(r.height*d)){el.width=Math.round(r.width*d);el.height=Math.round(r.height*d)}
+ const g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return [g,r.width,r.height]
+}
+function draw(){
+ if(!world)return
+ const [g,w,h]=canvas('map'),c=world.c,s=Math.min(w/c.width,h/c.height)*zoom
+ const spec=world.a.find(a=>a.id===selected)
+ if(follow&&spec)pan=[(c.width/2-spec.x)*s,(c.height/2-spec.y)*s]
+ const dx=(w-c.width*s)/2+pan[0],dy=(h-c.height*s)/2+pan[1];transform={s,dx,dy}
+ g.translate(dx,dy);g.scale(s,s);g.fillStyle='#132a22';g.fillRect(0,0,c.width,c.height)
+ for(let i=0;i<world.food.length;i++){
+  const x=i%c.width,y=Math.floor(i/c.width),v=world.food[i]/(c.food||1)
+  if(!world.cap[i]){g.fillStyle='#51625a';g.fillRect(x,y,1,1);continue}
+  g.fillStyle='rgba(134,177,106,'+(.06+.55*v)+')';g.beginPath();g.arc(x+.23+(i*17%53)/110,y+.24+(i*13%59)/120,.06+.21*v,0,7);g.fill()
+ }
+ for(const a of world.a){
+  g.save();g.translate(a.x,a.y);g.rotate(a.angle);const mode=$('layer').value
+  g.fillStyle=mode==='Cluster'?colors[cluster(a)]:'hsl('+Math.round(230*(mode==='Diet'?a.p.diet:mode==='Age'?a.age/a.p.lifespan:Math.min(1,a.e/a.p.threshold)))+' 70% 73%)'
+  const r=.19+a.p.size*.11;g.beginPath();g.ellipse(0,0,r*1.65,r,0,0,7);g.fill();g.strokeStyle=g.fillStyle;g.lineWidth=.07;g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(-2*r,r,-2.8*r,-.5*r);g.stroke();g.fillStyle='#2c4030';g.beginPath();g.arc(r*.6,0,r*.27,0,7);g.fill()
+  if(a.id===selected){g.strokeStyle='white';g.beginPath();g.arc(0,0,r*2.7,0,7);g.stroke()}g.restore()
+ }
+ for(const e of world.log.slice(-12)){const age=world.tick-e.t;if(age>3)continue;g.strokeStyle=e.type==='Death'?'#d18a78':'#c3d7ab';g.lineWidth=.045;g.beginPath();g.arc(e.x,e.y,.45+age*.12,0,7);g.stroke()}
+}
+function graph(){
+ const [g,w,h]=canvas('chart'),key=$('metric').value,rows=world.history,values=rows.map(r=>r[key]),max=Math.max(.001,...values)*1.1
+ g.strokeStyle='#d5dfcf';for(const y of [10,h/2,h-2]){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+ g.beginPath();values.forEach((v,i)=>{const x=i*w/Math.max(1,values.length-1),y=h-4-v/max*(h-15);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle='#477943';g.lineWidth=2;g.stroke()
+ $('start').textContent='t '+rows[0].tick;$('end').textContent='t '+rows.at(-1).tick+' · max '+fmt(Math.max(...values))
+}
+const tabs=['Specimen','Lineages','Distributions','Events','Compare']
+$('tabs').innerHTML=tabs.map(t=>'<button>'+t+'</button>').join('')
+$('tabs').onclick=e=>{if(e.target.tagName==='BUTTON'){tab=e.target.textContent;panel()}}
+function chips(p){return '<div class="chips">'+Object.entries(p).map(([k,v])=>'<span>'+k+' <b>'+v+'</b></span>').join('')+'</div>'}
+function panel(){
+ const el=$('panel'),a=world.a.find(v=>v.id===selected)
+ Array.from($('tabs').children).forEach(b=>b.classList.toggle('active',b.textContent===tab))
+ if(tab==='Specimen'){
+ el.innerHTML=a?'<h2>Organism '+a.id+'</h2><p>'+a.action+' · generation '+a.gen+' · parents '+(a.parents.join(', ')||'founder')+'</p>'+chips({energy:fmt(a.e),age:a.age,offspring:a.offspring,...Object.fromEntries(Object.entries(a.p).map(([k,v])=>[k,fmt(v)]))})+'<p>Controller inputs · food gradient '+fmt(a.signal[0])+' · neighbor density '+fmt(a.signal[1])+'</p><p>Physical alleles / controller weights (encoded)</p><code>'+a.g.map(n=>n.toFixed(2)).join(' ')+'</code><p><button id="track">'+(follow?'Stop tracking':'Track organism')+'</button></p>':'<h2>Inspect an organism</h2><p>Select a swimmer in the habitat to see its inherited traits, sensory inputs and reproductive history.</p><button id="first">Select a living organism</button>'
+ if($('track'))$('track').onclick=()=>{follow=!follow;draw();panel()};if($('first'))$('first').onclick=()=>{selected=world.a[0]?.id;panel();draw()}
+ }else if(tab==='Events'){el.innerHTML='<h2>Event log</h2><p>'+world.log.slice(-16).reverse().map(e=>'Tick '+e.t+' · '+e.type+' · organism '+e.id).join('<br>')+'</p>'}
+ else if(tab==='Lineages'){
+ const root=a?.root??world.a[0]?.root,record=world.records.find(v=>v.id===selected),nodes=record?[...record.parents,...world.records.filter(v=>v.parents.includes(record.id)).map(v=>v.id)]:[]
+ el.innerHTML='<h2>Founder families</h2><p>Family '+(root??'—')+' · '+(world.families[root]?.alive??0)+' living. Select a relative to explore the retained pedigree.</p><div>'+[...new Set(nodes)].slice(0,32).map(id=>'<button data-node="'+id+'">#'+id+'</button>').join(' ')+'</div><p>'+ (record?'Selected #'+record.id+' · generation '+record.gen+' · size '+fmt(record.size):'Select an organism to begin.')+'</p>'+chips(Object.fromEntries(Object.entries(world.families).sort((a,b)=>b[1].born-a[1].born).slice(0,8).map(([id,f])=>['Family '+id,f.alive+' alive / '+f.born+' born'])))
+ el.onclick=e=>{if(e.target.dataset.node){selected=+e.target.dataset.node;panel();draw()}}
+ }else if(tab==='Distributions'){
+ el.innerHTML='<h2>Population distributions</h2>'+[['Size',a=>a.g[0]],['Relative age',a=>a.age/a.p.lifespan],['Diet',a=>a.p.diet],['Genetic cluster',a=>cluster(a)/4]].map(([key,f])=>{const bins=[0,0,0,0];world.a.forEach(a=>bins[Math.min(3,Math.floor(f(a)*4))]++);return '<p>'+key+'</p>'+chips(Object.fromEntries(bins.map((n,i)=>[key==='Genetic cluster'?'C'+i:(25*i)+'–'+(25*i+25)+'%',n]))) }).join('')
+ }else el.innerHTML='<h2>Replicated experiment results</h2><p>Five paired seeds per treatment · endpoint at tick 1,000 · mean ± sample standard deviation.</p>'+archive
+}
+fetch('./results.json').then(r=>r.json()).then(rows=>{archive='<table><tr><th>Treatment</th><th>Population</th><th>Trait variance</th><th>Extinct families</th></tr>'+rows.map(r=>'<tr>'+r.slice(0,4).map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</table>'})
+worker.onmessage=({data})=>{
+ if(data.error){$('notice').textContent=data.error;return}if(data.save){download('evolab-state.json',data.save);return}
+ world=data.world;running=data.running
+ if(!$('metric').options.length)$('metric').innerHTML=Object.keys(world.history[0]).filter(k=>k!=='tick').map(k=>'<option>'+k+'</option>').join('')
+ $('pause').textContent=running?'Pause':'Resume';$('tick').textContent='Tick '+fmt(world.tick);$('status').textContent=(running?'● LIVE':'Ⅱ PAUSED')+' / SEED '+world.seed
+ $('metrics').innerHTML=Object.entries({Organisms:world.a.length,Births:world.births,Deaths:world.deaths,Families:Object.values(world.families).filter(f=>f.alive).length}).map(([k,v])=>'<div><b>'+fmt(v)+'</b>'+k+'</div>').join('')
+ draw();graph();if(!document.querySelector('#panel :focus'))panel()
+}
+$('pause').onclick=()=>send('pause');$('step').onclick=()=>send('step');$('speed').onchange=e=>send('speed',{speed:+e.target.value})
+$('layer').onchange=draw;$('metric').onchange=graph
+$('plus').onclick=()=>{zoom=Math.min(8,zoom*1.4);draw()};$('minus').onclick=()=>{zoom=Math.max(.6,zoom/1.4);draw()};$('fit').onclick=()=>{follow=false;zoom=1;pan=[0,0];draw()}
+let drag
+$('map').onpointerdown=e=>{drag=[e.clientX,e.clientY,...pan];e.target.setPointerCapture(e.pointerId)}
+$('map').onpointermove=e=>{if(drag){follow=false;pan=[drag[2]+e.clientX-drag[0],drag[3]+e.clientY-drag[1]];draw()}}
+$('map').onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){
+ const r=e.target.getBoundingClientRect(),{s,dx,dy}=transform,x=(e.clientX-r.left-dx)/s,y=(e.clientY-r.top-dy)/s
+ selected=world.a.reduce((best,a)=>Math.hypot(a.x-x,a.y-y)<(best?Math.hypot(best.x-x,best.y-y):1.6)?a:best,null)?.id;tab='Specimen';panel();draw()}drag=null}
+$('save').onclick=()=>send('save');$('restore').onclick=()=>pick(s=>{World.restore(s);send('restore',{state:s});$('habitat').textContent='Restored habitat'})
+$('csv').onclick=()=>download('measurements.csv',[Object.keys(world.history[0]),...world.history.map(Object.values)].map(r=>r.join(',')).join('\n'))
+function config(c=world.c,seed=world.seed){
+ modal('<h2>Configure experiment</h2><p>Starting an experiment replaces the current run. Speed and color controls apply live.</p><label>Protocol<select id="protocol">'+presets.map(([n],i)=>'<option value="'+i+'" '+(i===preset?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p>'+presets[preset][2]+' '+presets[preset][3]+'</p><form id="settings"><label>Random seed<input type="number" id="seed" value="'+seed+'" required></label>'+Object.entries(defaults).map(([k,v])=>'<label>'+k+'<input id="cfg-'+k+'" '+(typeof v==='boolean'?'type="checkbox" '+(c[k]?'checked':''):'type="number" step="any" required value="'+c[k]+'"')+'></label>').join('')+'<button>Start experiment</button></form><p><button id="exportcfg">Export config</button> <button id="importcfg">Import config</button></p><p id="issue"></p>')
+ $('protocol').onchange=e=>{preset=+e.target.value;config({...defaults,...presets[preset][1]},+$('seed').value)}
+ const read=()=>Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,typeof v==='boolean'?$('cfg-'+k).checked:+$('cfg-'+k).value]))
+ $('settings').onsubmit=e=>{e.preventDefault();try{const c=read(),seed=+$('seed').value;new World(c,seed);reset(c,seed);$('dialog').close()}catch(err){$('issue').textContent=err.message}}
+ $('exportcfg').onclick=()=>download('experiment.json',JSON.stringify({preset,c:read(),seed:+$('seed').value},null,2))
+ $('importcfg').onclick=()=>pick(s=>{const v=JSON.parse(s);new World(v.c,v.seed);preset=presets[v.preset]?Number(v.preset):0;config({...defaults,...v.c},v.seed>>>0)})
+}
+$('configure').onclick=()=>config()
+$('guide').onclick=()=>modal('<h2>Field guide</h2><p>Pause the habitat and select a swimmer. Use Step to watch one energy transaction cycle. Compare five-seed experiments under Compare.</p><h3>Reading evolution</h3><p>Inheritance transmits alleles from parents. Mutation changes them randomly. Natural selection changes frequencies when inherited differences affect reproductive success. Offspring count measures one component of fitness.</p><p>Random sampling also changes frequencies through genetic drift. A bottleneck magnifies sampling effects. Adaptation is an interpretation requiring replicated evidence.</p><p>Food renewal sets a selection pressure and influences carrying capacity. Diet and climate preferences define possible ecological niches. Colors group size and climate alleles into four bins. Divergence across a barrier alone cannot establish speciation.</p><h3>Evidence and assumptions</h3><p>Counts and energies are observations. Explanations of changes are interpretations. The energy costs, controller and bounded genes are model assumptions.</p>')
+window.onresize=()=>{if(world){draw();graph()}};reset(defaults,42)
