@@ -12,3 +12,5 @@ Endpoint mean ± sample standard deviation across seeds 1–5 at tick 1000. Iden
 | Divided habitat | 263.000 ± 29.198 | 0.056 ± 0.018 | 93.400 ± 3.050 | 0.590 ± 0.182 |
 | High mutation | 271.600 ± 23.891 | 0.025 ± 0.013 | 96.200 ± 3.564 | 0.610 ± 0.235 |
 | Bottleneck | 251.800 ± 17.936 | 0.013 ± 0.008 | 97.000 ± 1.581 | 0.544 ± 0.297 |
+
+Across these five seeds the divided habitat retained more physical-locus variance on average than baseline. This statistic pools both sides. Establishing spatial divergence would require separate within- and between-side estimates. The mixed-diet treatment ended with a lower mean diet allele than baseline; aggressive encounters were possible, while the treatment also reduced plant intake for high-diet individuals. Endpoint data do not isolate the effect of either mechanism.

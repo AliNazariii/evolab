@@ -1,3 +1,4 @@
+import {commonAncestor} from './lib/pedigree.js'
 import {presets,defaults} from './lib/presets.js'
 import {World} from './lib/engine.js'
 const $=id=>document.getElementById(id),worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
@@ -36,9 +37,9 @@ function draw(){
  for(const e of world.log.slice(-12)){const age=world.tick-e.t;if(age>3)continue;g.strokeStyle=e.type==='Death'?'#d18a78':'#c3d7ab';g.lineWidth=.045;g.beginPath();g.arc(e.x,e.y,.45+age*.12,0,7);g.stroke()}
 }
 function graph(){
- const [g,w,h]=canvas('chart'),key=$('metric').value,rows=world.history,values=rows.map(r=>r[key]),max=Math.max(.001,...values)*1.1
+ const [g,w,h]=canvas('chart'),key=$('metric').value,rows=world.history,values=rows.map((r,i)=>['birthRate','deathRate','energyRate'].includes(key)?(i?(r[{birthRate:'births',deathRate:'deaths',energyRate:'spent'}[key]]-rows[i-1][{birthRate:'births',deathRate:'deaths',energyRate:'spent'}[key]])/(r.tick-rows[i-1].tick||1):0):r[key]),max=Math.max(.001,...values)*1.1
  g.strokeStyle='#d5dfcf';for(const y of [10,h/2,h-2]){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
- g.beginPath();values.forEach((v,i)=>{const x=i*w/Math.max(1,values.length-1),y=h-4-v/max*(h-15);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle='#477943';g.lineWidth=2;g.stroke()
+ g.beginPath();values.forEach((v,i)=>{const x=i*w/Math.max(1,values.length-1),y=h-4-v/max*(h-15);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle='#477943';g.lineWidth=2;g.stroke();if(values.length===1){g.fillStyle='#477943';g.fillRect(0,h-4-values[0]/max*(h-15),5,4)}
  $('start').textContent='t '+rows[0].tick;$('end').textContent='t '+rows.at(-1).tick+' · max '+fmt(Math.max(...values))
 }
 const tabs=['Specimen','Lineages','Distributions','Events','Compare']
@@ -50,21 +51,25 @@ function panel(){
  Array.from($('tabs').children).forEach(b=>b.classList.toggle('active',b.textContent===tab))
  if(tab==='Specimen'){
  el.innerHTML=a?'<h2>Organism '+a.id+'</h2><p>'+a.action+' · generation '+a.gen+' · parents '+(a.parents.join(', ')||'founder')+'</p>'+chips({energy:fmt(a.e),age:a.age,offspring:a.offspring,...Object.fromEntries(Object.entries(a.p).map(([k,v])=>[k,fmt(v)]))})+'<p>Controller inputs · food gradient '+fmt(a.signal[0])+' · neighbor density '+fmt(a.signal[1])+'</p><p>Physical alleles / controller weights (encoded)</p><code>'+a.g.map(n=>n.toFixed(2)).join(' ')+'</code><p><button id="track">'+(follow?'Stop tracking':'Track organism')+'</button></p>':'<h2>Inspect an organism</h2><p>Select a swimmer in the habitat to see its inherited traits, sensory inputs and reproductive history.</p><button id="first">Select a living organism</button>'
+ if(a)el.insertAdjacentHTML('beforeend','<small>MOTOR WEIGHTS · TURN (1–4) / SPEED (5–8)</small><div class="weights">'+a.g.slice(8).map((v,i)=>'<i class="'+(v<.5?'neg':'')+'" title="Weight '+(i+1)+': '+fmt(2*v-1)+'" style="height:'+Math.max(3,50*Math.abs(2*v-1))+'px"></i>').join('')+'</div><small>Green positive · ochre negative</small>')
  if($('track'))$('track').onclick=()=>{follow=!follow;draw();panel()};if($('first'))$('first').onclick=()=>{selected=world.a[0]?.id;panel();draw()}
  }else if(tab==='Events'){el.innerHTML='<h2>Event log</h2><p>'+world.log.slice(-16).reverse().map(e=>'Tick '+e.t+' · '+e.type+' · organism '+e.id).join('<br>')+'</p>'}
  else if(tab==='Lineages'){
- const root=a?.root??world.a[0]?.root,record=world.records.find(v=>v.id===selected),nodes=record?[...record.parents,...world.records.filter(v=>v.parents.includes(record.id)).map(v=>v.id)]:[]
+ const root=a?.root??world.records.find(v=>v.id===selected)?.root??world.a[0]?.root,record=world.records.find(v=>v.id===selected),nodes=record?[...record.parents,...world.records.filter(v=>v.parents.includes(record.id)).map(v=>v.id)]:[]
  el.innerHTML='<h2>Founder families</h2><p>Family '+(root??'—')+' · '+(world.families[root]?.alive??0)+' living. Select a relative to explore the retained pedigree.</p><div>'+[...new Set(nodes)].slice(0,32).map(id=>'<button data-node="'+id+'">#'+id+'</button>').join(' ')+'</div><p>'+ (record?'Selected #'+record.id+' · generation '+record.gen+' · size '+fmt(record.size):'Select an organism to begin.')+'</p>'+chips(Object.fromEntries(Object.entries(world.families).sort((a,b)=>b[1].born-a[1].born).slice(0,8).map(([id,f])=>['Family '+id,f.alive+' alive / '+f.born+' born'])))
+ el.insertAdjacentHTML('beforeend','<p><button id="compareAncestor">Find shared ancestor</button> <output id="ancestorResult"></output></p>')
+ $('compareAncestor').onclick=()=>{const other=Number(prompt('Compare selected organism #'+(selected??'—')+' with organism ID'));if(!other)return;const id=commonAncestor(world.records,selected,other);$('ancestorResult').textContent=id?'Closest recorded ancestor #'+id:'No shared ancestor in retained records.'}
  el.onclick=e=>{if(e.target.dataset.node){selected=+e.target.dataset.node;panel();draw()}}
  }else if(tab==='Distributions'){
- el.innerHTML='<h2>Population distributions</h2>'+[['Size',a=>a.g[0]],['Relative age',a=>a.age/a.p.lifespan],['Diet',a=>a.p.diet],['Genetic cluster',a=>cluster(a)/4]].map(([key,f])=>{const bins=[0,0,0,0];world.a.forEach(a=>bins[Math.min(3,Math.floor(f(a)*4))]++);return '<p>'+key+'</p>'+chips(Object.fromEntries(bins.map((n,i)=>[key==='Genetic cluster'?'C'+i:(25*i)+'–'+(25*i+25)+'%',n]))) }).join('')
+ el.innerHTML='<h2>Population distributions</h2><p>Trait space · horizontal axis: size allele, vertical axis: climate allele</p><canvas id="scatter" style="width:100%;height:100px"></canvas>'+[['Size',a=>a.g[0]],['Relative age',a=>a.age/a.p.lifespan],['Diet',a=>a.p.diet],['Genetic cluster',a=>cluster(a)/4]].map(([key,f])=>{const bins=[0,0,0,0];world.a.forEach(a=>bins[Math.min(3,Math.floor(f(a)*4))]++);return '<p>'+key+'</p>'+chips(Object.fromEntries(bins.map((n,i)=>[key==='Genetic cluster'?'C'+i:(25*i)+'–'+(25*i+25)+'%',n]))) }).join('')
+  const [ctx,width,height]=canvas('scatter');for(const a of world.a){ctx.fillStyle='#47794399';ctx.fillRect(a.g[0]*(width-3),(1-a.g[5])*(height-3),3,3)}
  }else el.innerHTML='<h2>Replicated experiment results</h2><p>Five paired seeds per treatment · endpoint at tick 1,000 · mean ± sample standard deviation.</p>'+archive
 }
 fetch('./results.json').then(r=>r.json()).then(rows=>{archive='<table><tr><th>Treatment</th><th>Population</th><th>Trait variance</th><th>Extinct families</th></tr>'+rows.map(r=>'<tr>'+r.slice(0,4).map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</table>'})
 worker.onmessage=({data})=>{
  if(data.error){$('notice').textContent=data.error;return}if(data.save){download('evolab-state.json',data.save);return}
  world=data.world;running=data.running
- if(!$('metric').options.length)$('metric').innerHTML=Object.keys(world.history[0]).filter(k=>k!=='tick').map(k=>'<option>'+k+'</option>').join('')
+ if(!$('metric').options.length)$('metric').innerHTML=Object.keys(world.history[0]).concat(['birthRate','deathRate','energyRate']).filter(k=>k!=='tick').map(k=>'<option>'+k+'</option>').join('')
  $('pause').textContent=running?'Pause':'Resume';$('tick').textContent='Tick '+fmt(world.tick);$('status').textContent=(running?'● LIVE':'Ⅱ PAUSED')+' / SEED '+world.seed
  $('metrics').innerHTML=Object.entries({Organisms:world.a.length,Births:world.births,Deaths:world.deaths,Families:Object.values(world.families).filter(f=>f.alive).length}).map(([k,v])=>'<div><b>'+fmt(v)+'</b>'+k+'</div>').join('')
  draw();graph();if(!document.querySelector('#panel :focus'))panel()

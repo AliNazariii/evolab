@@ -1,0 +1,13 @@
+# Model and measurement
+
+A seeded 32-bit LCG supplies all random choices. One fixed tick renews food, builds four-cell spatial buckets, updates agents in birth order, removes deaths and adds newborns. Local contacts use neighboring buckets followed by a distance test. Earlier agents have priority on contested food. This update-order effect can bias selection. Walls reflect attempted moves; a fixed elliptical rock and optional full-height barrier block movement.
+
+Eight normalized alleles express size (0.65–1.65), maximum speed (0.12–0.62), efficiency (0.7–1.3), sensory range (1–4), diet (0–1), temperature optimum (−0.5–0.5), reproduction threshold (10–18) and lifespan (320–720 ticks). Two fixed tanh motor units have four encoded weights each, transformed as 2g−1. They read bias, left-right food difference, contact density and relative energy. Turn noise permits exploration. Physical and behavioral alleles mutate independently with probability specified in the config, adding uniform noise in [−0.175, 0.175] and clipping to [0,1].
+
+## Energy ledger
+Initial food and founder reserves are external inputs. Each tick adds food up to local capacity. A bite transfers energy from a cell to its occupant. Size increases bite capacity and upkeep. Speed incurs quadratic movement cost. Sensing, efficiency maintenance and distance from preferred temperature have costs. In the mixed-diet treatment, higher diet increases attack probability and reduces plant intake. Attackers assimilate 64% of stolen reserves. Death removes residual reserves. Predation, age, starvation and the bottleneck can remove individuals. There is no immigration or population floor.
+
+Clonal parents commit 44% of reserves; sexual parents each commit 22%. The child receives 88% of the combined stake and the remainder is dissipated. The ledger identity is cumulative inputs = food + living reserves + cumulative sinks. The initial reserve is 8 energy units per founder.
+
+## Inference and retention
+Diversity is the mean population variance over the eight physical loci. A cluster combines two above/below-midpoint tests on size and thermal optimum. These bins are fixed across runs. Founder abundance follows the first parent; the separate pedigree records both. IDs never repeat. Between 7,169 and 8,192 recent records remain after pruning; a missing ancestor is unknown. The last 80 events and 500 ten-tick samples are retained. Historical charts show totals, averages and interval rates; distribution bins show the current population. No growth stage, explicit defense, learning, cooperation payoff or evolving controller topology is modeled.

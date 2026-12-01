@@ -15,3 +15,12 @@ test('movement respects bounds and terrain',()=>{const w=new World({barrier:true
 test('renewal is limited by capacity',()=>{const w=new World();w.food.fill(0);renew(w);assert.ok(w.food.some(v=>v>0));assert.ok(w.food.every((v,i)=>v<=w.cap[i]))})
 test('starvation permits complete extinction',()=>{const w=advance(new World({food:0}),150);assert.equal(w.a.length,0);balance(w)})
 test('extreme settings and malformed files',()=>{assert.throws(()=>new World({width:0}));assert.throws(()=>World.restore('{}'));balance(advance(new World({initial:0,regen:1}),100));const w=new World();w.log.push({type:'unknown'});assert.throws(()=>World.restore(w.save()))})
+import {commonAncestor} from '../site/lib/pedigree.js'
+test('shared ancestor search follows either parent, tolerates truncated pedigrees',()=>{
+ const nodes=[{id:1,parents:[]},{id:2,parents:[]},{id:3,parents:[1,2]},{id:4,parents:[2]},{id:5,parents:[3]}]
+ assert.equal(commonAncestor(nodes,4,5),2);assert.equal(commonAncestor(nodes.slice(2),4,5),null)
+})
+test('unrelated neighbors outside interaction radius cannot mate',()=>{
+ const w=new World({initial:2,sexual:true});for(const [i,a] of w.a.entries()){a.x=8+10*i;a.y=8;a.age=40;a.e=30}
+ w.step();assert.equal(w.births,0)
+})

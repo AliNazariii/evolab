@@ -14,3 +14,4 @@ for(const [name,settings] of presets){
 }
 writeFileSync('docs/results.csv',[Object.keys(rows[0]),...rows.map(Object.values)].map(r=>r.join(',')).join('\n'))
 writeFileSync('docs/EXPERIMENTS.md','# Replicated experiments\n\nEndpoint mean ± sample standard deviation across seeds 1–'+seeds+' at tick '+ticks+'. Identical seed numbers pair the treatments. Founder-family extinction follows the first parent. Dispersion measures between-run variation.\n\n| Treatment | Population | Trait variance | Extinct families | Diet allele |\n|---|---:|---:|---:|---:|\n'+summaries.join('\n')+'\n')
+if(ticks===1000&&seeds===5)writeFileSync('site/results.json',JSON.stringify(summaries.map(line=>line.slice(1,-1).split('|').map(v=>v.trim()))))
