@@ -1,20 +1,18 @@
-# Using the observatory
-The simulation starts automatically with seed 42. Click Pause, then click a swimmer or use Select a living organism. Track organism centers the camera on it. Drag to pan, use + or − to zoom and Fit to reset the camera. Step advances one tick. Changing speed changes the number of fixed steps per worker update.
+# راهنمای آزمایشگاه
 
-Use Configure experiment to choose a protocol, change parameters, import or export settings, or repeat the current seed. Start experiment replaces the active habitat. Save state downloads the complete continuation state. Restore state pauses at the saved tick. Export measurements downloads the retained time series. Compare displays measurements from the bundled headless experiments.
+زیستگاه با بذر ۴۲ اجرا می‌شود. «توقف» را بزنید و روی یک جاندار کلیک کنید. «ردیابی جاندار» دوربین را روی همان فرد نگه می‌دارد. با کشیدن روی بوم جابه‌جا شوید و با «نمای کامل» به کل زیستگاه برگردید. «یک گام» دقیقاً یک گام زمانی را پیش می‌برد. سرعت، تعداد گام‌های هر نوبت پردازش را تغییر می‌دهد.
 
-## Experimental design
-Each preset in site/lib/presets.js contains its exact overrides, scientific question and directional hypothesis. All treatments use the stable protocol as their control (for the stable protocol compare initial and final observations). Use identical seed sets across treatments. Between-seed variation includes drift, founder variation and different ecological histories.
+در «تنظیم آزمایش» می‌توانید بذر و پارامترها را تغییر دهید. «شروع آزمایش» اجرای جاری را جایگزین می‌کند. برای ادامهٔ دقیق یک اجرا، وضعیت را ذخیره و سپس بازیابی کنید. بازیابی، زیستگاه را در حالت توقف باز می‌کند. «دریافت داده‌ها» تاریخچهٔ موجود را صادر می‌کند. در زبانهٔ «مقایسه»، نتیجهٔ پنج بذر مستقل برای هر شرایط را می‌بینید.
 
-| Treatment | Independent variable | Dependent variable and interpretation | Limitation |
+| آزمایش | عامل تغییر | پرسش و شاخص | محدودیت تفسیر |
 |---|---|---|---|
-| Stable habitat | Time | Track population, mean size and diversity across generations | Founder effects persist |
-| Scarce resources | Renewal 0.004 | Compare final abundance with baseline | Renewal and realized consumption differ |
-| Rich resources | Renewal 0.032 | Check whether abundance rises | Endpoint need not equal equilibrium |
-| Mixed diets | Enable attack and reduced plant assimilation | Compare mean diet and attacks | This bundles two changes |
-| Climate shift | Warming at tick 300 | Compare abundance before/after and against baseline | This is one abrupt perturbation |
-| Divided habitat | Impassable central strip | Compare trait variation and spatial separation | Barrier also removes food area |
-| High mutation | Per-locus probability 0.32 versus 0.055 | Compare trait variance | Mutations are bounded and fixation is possible |
-| Bottleneck | Random 90% cull at tick 300 among preexisting agents | Compare family loss and abundance recovery | Newborns enter after the cull |
+| زیستگاه پایدار | گذشت زمان | آیا اندازه و تنوع تغییر می‌کند؟ ابتدا و پایان را مقایسه کنید. | اثر بنیان‌گذار باقی می‌ماند. |
+| منابع محدود | بازسازی ۰٫۰۰۴ | آیا جمعیت نهایی کاهش می‌یابد؟ | بازسازی با مصرف واقعی متفاوت است. |
+| منابع فراوان | بازسازی ۰٫۰۳۲ | آیا جمعیت بیشتری دوام می‌آورد؟ | نقطهٔ پایان الزاماً تعادل نیست. |
+| رژیم ترکیبی | امکان حمله و کاهش جذب گیاهی | فراوانی حمله و گرایش غذایی چگونه تغییر می‌کند؟ | دو سازوکار هم‌زمان تغییر می‌کنند. |
+| تغییر اقلیم | گرم‌شدن در گام ۳۰۰ | جمعیت پیش و پس از شوک را با شاهد مقایسه کنید. | تنها یک رویداد بررسی می‌شود. |
+| جدایی جغرافیایی | مانع میانی | آیا توزیع صفات دو سو متفاوت می‌شود؟ | مانع بخشی از سطح غذایی را هم حذف می‌کند. |
+| جهش زیاد | احتمال ۰٫۳۲ در برابر ۰٫۰۵۵ | واریانس صفات چگونه تغییر می‌کند؟ | حدود جهش ثابت‌اند. |
+| گلوگاه جمعیتی | حذف تصادفی حدود ۹۰ درصد در گام ۳۰۰ | خانواده‌های ازدست‌رفته و بازگشت جمعیت را بررسی کنید. | نوزادان پس از حذف وارد می‌شوند. |
 
-An outcome consistent with a hypothesis still admits other mechanisms. Inspect replicated distributions before attributing a change to selection.
+برای همهٔ تیمارها زیستگاه پایدار شاهد است. بذرهای یکسان را در هر دو شرایط اجرا کنید. نتیجهٔ یک مسیر برای نسبت‌دادن تغییر به انتخاب طبیعی کافی نیست.

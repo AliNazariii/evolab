@@ -1,11 +1,11 @@
 export const defaults={width:64,height:40,initial:100,food:4,regen:.016,mutation:.055,season:false,shock:false,barrier:false,bottleneck:false,predation:false,sexual:false}
 export const presets=[
- ['Stable habitat',{},'How does a population change under constant conditions?','Competition may shift the distribution of inherited traits.'],
- ['Scarce resources',{regen:.004},'How does slower renewal affect abundance?','Fewer organisms may persist.'],
- ['Rich resources',{regen:.032},'Does faster renewal support more consumers?','Mean abundance may increase.'],
- ['Mixed diets',{predation:true},'Does energy transfer between organisms change diet evolution?','The distribution of diet preferences may shift.'],
- ['Climate shift',{shock:true},'What follows an abrupt warming at tick 300?','Climate-sensitive lineages may lose abundance.'],
- ['Divided habitat',{barrier:true},'Do isolated neighborhoods diverge?','Trait frequencies may diverge across the barrier.'],
- ['High mutation',{mutation:.32},'Does higher mutation maintain variation?','Trait variance may increase.'],
- ['Bottleneck',{bottleneck:true},'What survives a random cull at tick 300?','One realization may lose rare founder families.']
+ ['زیستگاه پایدار',{},'جمعیت در شرایط ثابت چگونه تغییر می‌کند؟','رقابت می‌تواند فراوانی صفات ارثی را تغییر دهد.'],
+ ['منابع محدود',{regen:.004},'با کندتر شدن رشد غذا چه جمعیتی دوام می‌آورد؟','انتظار می‌رود جانداران کمتری باقی بمانند.'],
+ ['منابع فراوان',{regen:.032},'آیا بازسازی سریع‌تر غذا جمعیت بیشتری را پشتیبانی می‌کند؟','ممکن است میانگین جمعیت افزایش یابد.'],
+ ['رژیم غذایی ترکیبی',{predation:true},'انتقال انرژی میان جانداران چه اثری بر رژیم غذایی دارد؟','توزیع گرایش‌های غذایی ممکن است تغییر کند.'],
+ ['تغییر اقلیم',{shock:true},'پس از گرم‌شدن ناگهانی در گام ۳۰۰ چه رخ می‌دهد؟','فراوانی تبارهای حساس به گرما ممکن است کاهش یابد.'],
+ ['جدایی جغرافیایی',{barrier:true},'آیا دو بخش جداشده از هم واگرا می‌شوند؟','فراوانی صفات در دو سوی مانع ممکن است متفاوت شود.'],
+ ['جهش زیاد',{mutation:.32},'آیا جهش بیشتر تنوع را حفظ می‌کند؟','ممکن است واریانس صفات بیشتر شود.'],
+ ['گلوگاه جمعیتی',{bottleneck:true},'کدام خانواده‌ها پس از حذف تصادفی در گام ۳۰۰ باقی می‌مانند؟','خانواده‌های کم‌تعداد ممکن است از بین بروند.']
 ]

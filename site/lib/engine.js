@@ -1,3 +1,4 @@
+import {label} from './labels.js'
 import {validate} from './validation.js'
 import {capacity,climate,terrain,renew,clamp} from './environment.js'
 import {defaults} from './presets.js'
@@ -5,9 +6,9 @@ export function traits(g){return {size:.65+g[0],speed:.12+.5*g[1],efficiency:.7+
 export class World{
  constructor(settings={},seed=42){
   this.c=Object.fromEntries(Object.keys(defaults).map(k=>[k,settings[k]??defaults[k]]))
-  for(const [k,v] of Object.entries(defaults))if(typeof this.c[k]!==typeof v)throw Error('Invalid '+k)
+  for(const [k,v] of Object.entries(defaults))if(typeof this.c[k]!==typeof v)throw Error('مقدار نامعتبر برای '+label(k))
   for(const [k,min,max] of [['width',12,160],['height',10,100],['initial',0,4000],['food',0,20],['regen',0,1],['mutation',0,1]]){
-   const v=this.c[k]; if(!Number.isFinite(v)||v<min||v>max||(['width','height','initial'].includes(k)&&!Number.isInteger(v)))throw Error('Invalid '+k)
+   const v=this.c[k]; if(!Number.isFinite(v)||v<min||v>max||(['width','height','initial'].includes(k)&&!Number.isInteger(v)))throw Error('مقدار نامعتبر برای '+label(k))
   }
   this.seed=seed>>>0;this.rng=this.seed;this.tick=0;this.next=1;this.births=0;this.deaths=0;this.spent=0;this.input=0
   this.cap=[];this.food=[];this.a=[];this.log=[];this.history=[];this.families={};this.records=[]
@@ -38,6 +39,11 @@ export class World{
  cell(x,y){return Math.floor(y)*this.c.width+Math.floor(x)}
  step(){
   this.tick++;renew(this)
+  // Seeded Fisher–Yates also randomizes the insertion order of contact buckets.
+  for(let i=this.a.length-1;i>0;i--){
+   const j=Math.floor(this.rand()*(i+1))
+   const swap=this.a[i];this.a[i]=this.a[j];this.a[j]=swap
+  }
   const grid=new Map(),key=(x,y)=>Math.floor(x/4)+':'+Math.floor(y/4)
   for(const a of this.a){const k=key(a.x,a.y);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(a)}
   const children=[]
@@ -73,7 +79,7 @@ export class World{
  }
  save(){return JSON.stringify(this)}
  static restore(s){const o=JSON.parse(s);validate(o);const checked=new World({...o.c,initial:0});checked.c.initial=o.c.initial
-  if(!Number.isInteger(o.c.initial)||o.c.initial<0||o.c.initial>4000)throw Error('Invalid initial count')
+  if(!Number.isInteger(o.c.initial)||o.c.initial<0||o.c.initial>4000)throw Error('جمعیت آغازین نامعتبر است.')
   o.c=checked.c;for(const a of o.a)a.p=traits(a.g)
   for(const k of Object.keys(checked))checked[k]=o[k];return checked}
 }

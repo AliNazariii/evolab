@@ -24,3 +24,10 @@ test('unrelated neighbors outside interaction radius cannot mate',()=>{
  const w=new World({initial:2,sexual:true});for(const [i,a] of w.a.entries()){a.x=8+10*i;a.y=8;a.age=40;a.e=30}
  w.step();assert.equal(w.births,0)
 })
+import {contest} from '../scripts/order.js'
+test('matched contests do not grant earlier births priority',()=>{
+ for(const reverse of [false,true]){
+  const wins=Array.from({length:400},(_,i)=>contest(i+1,reverse)).filter(d=>d>0).length
+  assert.ok(wins>160&&wins<240)
+ }
+})

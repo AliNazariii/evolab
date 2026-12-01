@@ -3,7 +3,7 @@ export function validate(o){
  const num=(v,lo=0,hi=Number.MAX_SAFE_INTEGER)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)
  const ints=v=>Array.isArray(v)&&v.length<=2&&v.every(n=>Number.isSafeInteger(n)&&n>0)
- const fail=()=>{throw Error('Invalid simulation snapshot')}
+ const fail=()=>{throw Error('فایل وضعیت شبیه‌سازی معتبر نیست.')}
  if(!obj(o)||!obj(o.c)||!num(o.seed)||!num(o.rng)||!['tick','next','births','deaths','input','spent'].every(k=>num(o[k])))fail()
  if(!Number.isInteger(o.c.width)||!num(o.c.width,12,160)||!Number.isInteger(o.c.height)||!num(o.c.height,10,100))fail()
  for(const k of ['food','cap'])if(!Array.isArray(o[k])||o[k].length!==o.c.width*o.c.height||!o[k].every(v=>num(v)))fail()

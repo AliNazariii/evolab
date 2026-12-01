@@ -1,16 +1,14 @@
-# Replicated experiments
+# آزمایش‌های تکرارشده
 
-Endpoint mean ± sample standard deviation across seeds 1–5 at tick 1000. Identical seed numbers pair the treatments. Founder-family extinction follows the first parent. Dispersion measures between-run variation.
+میانگین و انحراف معیار نمونه برای بذرهای ۱ تا 5 در گام 1000. در تمام شرایط از مجموعهٔ یکسان بذرها استفاده شده است. خانواده بر اساس والد اول تعیین می‌شود. پراکندگی، تغییرات بین اجراها را نشان می‌دهد.
 
-| Treatment | Population | Trait variance | Extinct families | Diet allele |
+| آزمایش | جمعیت | واریانس صفات | خانواده‌های منقرض | دگرهٔ رژیم غذایی |
 |---|---:|---:|---:|---:|
-| Stable habitat | 250.000 ± 24.910 | 0.017 ± 0.009 | 96.600 ± 1.140 | 0.566 ± 0.282 |
-| Scarce resources | 57.600 ± 10.922 | 0.011 ± 0.008 | 97.800 ± 0.837 | 0.550 ± 0.323 |
-| Rich resources | 508.200 ± 29.167 | 0.026 ± 0.011 | 90.600 ± 2.881 | 0.554 ± 0.272 |
-| Mixed diets | 232.800 ± 15.123 | 0.028 ± 0.017 | 95.400 ± 2.608 | 0.168 ± 0.069 |
-| Climate shift | 219.600 ± 36.651 | 0.012 ± 0.014 | 97.200 ± 1.643 | 0.555 ± 0.309 |
-| Divided habitat | 263.000 ± 29.198 | 0.056 ± 0.018 | 93.400 ± 3.050 | 0.590 ± 0.182 |
-| High mutation | 271.600 ± 23.891 | 0.025 ± 0.013 | 96.200 ± 3.564 | 0.610 ± 0.235 |
-| Bottleneck | 251.800 ± 17.936 | 0.013 ± 0.008 | 97.000 ± 1.581 | 0.544 ± 0.297 |
-
-Across these five seeds the divided habitat retained more physical-locus variance on average than baseline. This statistic pools both sides. Establishing spatial divergence would require separate within- and between-side estimates. The mixed-diet treatment ended with a lower mean diet allele than baseline; aggressive encounters were possible, while the treatment also reduced plant intake for high-diet individuals. Endpoint data do not isolate the effect of either mechanism.
+| زیستگاه پایدار | 256.200 ± 15.611 | 0.016 ± 0.015 | 97.200 ± 0.447 | 0.544 ± 0.294 |
+| منابع محدود | 65.400 ± 15.372 | 0.010 ± 0.006 | 98.000 ± 0.707 | 0.572 ± 0.321 |
+| منابع فراوان | 522.400 ± 28.806 | 0.028 ± 0.018 | 91.600 ± 3.647 | 0.533 ± 0.271 |
+| رژیم غذایی ترکیبی | 250.600 ± 23.776 | 0.028 ± 0.016 | 95.600 ± 1.817 | 0.154 ± 0.074 |
+| تغییر اقلیم | 213.800 ± 37.930 | 0.007 ± 0.005 | 97.000 ± 1.581 | 0.557 ± 0.321 |
+| جدایی جغرافیایی | 261.800 ± 22.016 | 0.060 ± 0.018 | 94.600 ± 1.817 | 0.553 ± 0.197 |
+| جهش زیاد | 261.000 ± 19.300 | 0.021 ± 0.011 | 97.600 ± 1.517 | 0.597 ± 0.279 |
+| گلوگاه جمعیتی | 251.800 ± 19.071 | 0.014 ± 0.009 | 97.000 ± 1.225 | 0.571 ± 0.312 |

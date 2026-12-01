@@ -1,30 +1,48 @@
-# EvoLab
-A browser-based artificial life laboratory for watching inherited behavioral and physical traits change in a spatial ecosystem. Run a seeded habitat, inspect individual organisms, and compare replicated experiments.
+# آزمایشگاه فرگشت
 
-**[Open the live laboratory](https://alinazariii.github.io/evolab/)**
+در یک زیستگاه دوبعدی، رد یک جاندار را بگیرید، صفاتش را با والدینش مقایسه کنید و ببینید تغییر مقدار غذا، اقلیم یا نرخ جهش چه اثری بر جمعیت می‌گذارد. برای هر آزمایش می‌توانید بذر مشخصی انتخاب کنید و همان مسیر را دوباره اجرا کنید.
 
-![EvoLab desktop observatory](docs/desktop.png)
+**[ورود به آزمایشگاه](https://alinazariii.github.io/evolab/)**
 
-## Run locally
-Requires a current Node.js runtime and Python 3 for the development server. The simulator has no runtime package dependencies.
+![نمای فارسی رصدخانهٔ جمعیت](docs/desktop.png)
+
+## اجرا روی رایانه
+
+برای اجرای محلی به پایتون ۳ و نسخهٔ جدید نود نیاز دارید. برنامهٔ مرورگر به نصب بستهٔ اضافی نیاز ندارد.
 
 ~~~sh
 npm start
-# Open http://localhost:8000
+~~~
+
+سپس [آزمایشگاه محلی](http://localhost:8000) را باز کنید. فرمان‌های زیر به‌ترتیب آزمون‌ها، ساخت نسخهٔ انتشار، هشت آزمایش با پنج بذر، سنجش سوگیری ترتیب و سنجش سرعت موتور را اجرا می‌کنند.
+
+~~~sh
 npm test
 npm run build
 npm run experiment -- 1000 5
+node scripts/order.js
 node scripts/bench.js
 ~~~
 
-The build creates a static distribution in dist/. The experiment command takes a tick count and a seed count, runs each protocol, and writes endpoint data and sample standard deviations to docs/. The published comparison uses 1,000 ticks and five seeds. Browser QA uses Playwright with Chrome installed, a local server on port 8153, and node scripts/browser.cjs (override EVOLAB_URL for other servers).
+برای بازتولید سنجش مرورگر، کروم و بستهٔ پلی‌رایت را نصب کنید. نسخهٔ ساخته‌شده را در یک پایانه روی درگاه ۸۱۵۳ سرو کنید و در پایانه‌ای دیگر از ریشهٔ مخزن آزمون را اجرا کنید. آزمون بار حدود یک دقیقه زمان می‌برد و نمونه‌های خام را در پوشهٔ مستندات می‌نویسد.
 
-## Explore
-- [User guide and experimental designs](docs/USER_GUIDE.md)
-- [Model, energy accounting and retention limits](docs/MODEL.md)
-- [Research and design rationale](docs/RESEARCH.md)
-- [Replicated results](docs/EXPERIMENTS.md) and [raw measurements](docs/results.csv)
-- [Measured engine benchmark and long run](docs/benchmark.txt)
-- [Progress and limitations](PROGRESS.md)
+~~~sh
+python3 -m http.server 8153 --directory dist
+~~~
 
-The same JavaScript engine powers the worker and the headless runner. Native ES modules and Canvas avoid a runtime toolchain. A Rust/Wasm engine would add a compilation boundary and React would add a rendering dependency; neither is needed for the current model. Scientific interpretation depends on the specified update order, resource budget and finite pedigree window.
+~~~sh
+npm install --no-save --package-lock=false playwright
+node scripts/browser.cjs
+node scripts/browser-bench.cjs
+~~~
+
+## مطالعه و بازتولید
+
+- [راهنمای کار و طرح هشت آزمایش](docs/USER_GUIDE.md)
+- [مدل علمی، تراز انرژی و محدودیت تاریخچه](docs/MODEL.md)
+- [منابع پژوهشی و تصمیم‌های طراحی](docs/RESEARCH.md)
+- [آزمایش سوگیری ترتیب و گزارش مرورگر](docs/VALIDATION.md)
+- [نتیجهٔ هشت آزمایش با ترتیب اصلاح‌شده](docs/EXPERIMENTS.md) و [داده‌های خام](docs/results.csv)
+- [وضعیت پروژه](PROGRESS.md)
+
+موتور جاوااسکریپت بین مرورگر و اجرای خط فرمان مشترک است. در مرورگر، پردازش شبیه‌سازی در کارگر جداگانه انجام می‌شود و بوم، وضعیت دریافت‌شده را رسم می‌کند. با ارسال تغییرات به شاخهٔ اصلی، گیت‌هاب آزمون‌ها را اجرا و نسخهٔ ساخته‌شده را روی صفحات گیت‌هاب منتشر می‌کند.

@@ -1,14 +1,15 @@
+import {label} from './lib/labels.js'
 import {commonAncestor} from './lib/pedigree.js'
 import {presets,defaults} from './lib/presets.js'
 import {World} from './lib/engine.js'
 const $=id=>document.getElementById(id),worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
-const send=(cmd,props={})=>worker.postMessage({cmd,...props}),fmt=n=>Number(n).toLocaleString('en',{maximumFractionDigits:2})
+const send=(cmd,props={})=>worker.postMessage({cmd,...props}),fmt=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:2})
 const colors=['#c5e890','#f7b984','#accde7','#e3abc8']
 const cluster=a=>2*Number(a.g[0]>=.5)+Number(a.g[5]>=.5)
-let world,running,selected=null,follow=false,tab='Specimen',preset=0,zoom=1,pan=[0,0],transform,archive='',upload
+let world,running,selected=null,follow=false,tab='جاندار',preset=0,zoom=1,pan=[0,0],transform,archive='',upload
 function download(name,data){const url=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function pick(fn){upload=fn;$('upload').value='';$('upload').click()}
-$('upload').onchange=async e=>{try{await upload(await e.target.files[0].text())}catch(err){$('notice').textContent=err.message}}
+$('upload').onchange=async e=>{try{await upload(await e.target.files[0].text())}catch(err){$('notice').textContent=(err instanceof SyntaxError?'محتوای فایل معتبر نیست.':err.message)}}
 function modal(html){$('modal').innerHTML=html;if(!$('dialog').open)$('dialog').showModal()}
 function reset(c,seed){selected=null;follow=false;pan=[0,0];zoom=1;send('new',{c,seed});$('habitat').textContent=presets[preset][0]}
 function canvas(id){
@@ -40,38 +41,38 @@ function graph(){
  const [g,w,h]=canvas('chart'),key=$('metric').value,rows=world.history,values=rows.map((r,i)=>['birthRate','deathRate','energyRate'].includes(key)?(i?(r[{birthRate:'births',deathRate:'deaths',energyRate:'spent'}[key]]-rows[i-1][{birthRate:'births',deathRate:'deaths',energyRate:'spent'}[key]])/(r.tick-rows[i-1].tick||1):0):r[key]),max=Math.max(.001,...values)*1.1
  g.strokeStyle='#d5dfcf';for(const y of [10,h/2,h-2]){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
  g.beginPath();values.forEach((v,i)=>{const x=i*w/Math.max(1,values.length-1),y=h-4-v/max*(h-15);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle='#477943';g.lineWidth=2;g.stroke();if(values.length===1){g.fillStyle='#477943';g.fillRect(0,h-4-values[0]/max*(h-15),5,4)}
- $('start').textContent='t '+rows[0].tick;$('end').textContent='t '+rows.at(-1).tick+' · max '+fmt(Math.max(...values))
+ $('start').textContent='گام '+fmt(rows[0].tick);$('end').textContent='گام '+fmt(rows.at(-1).tick)+' · بیشینهٔ '+fmt(Math.max(...values))
 }
-const tabs=['Specimen','Lineages','Distributions','Events','Compare']
+const tabs=['جاندار','تبارها','توزیع صفات','رویدادها','مقایسه']
 $('tabs').innerHTML=tabs.map(t=>'<button>'+t+'</button>').join('')
 $('tabs').onclick=e=>{if(e.target.tagName==='BUTTON'){tab=e.target.textContent;panel()}}
-function chips(p){return '<div class="chips">'+Object.entries(p).map(([k,v])=>'<span>'+k+' <b>'+v+'</b></span>').join('')+'</div>'}
+function chips(p){return '<div class="chips">'+Object.entries(p).map(([k,v])=>'<span>'+label(k)+' <b>'+v+'</b></span>').join('')+'</div>'}
 function panel(){
  const el=$('panel'),a=world.a.find(v=>v.id===selected)
  Array.from($('tabs').children).forEach(b=>b.classList.toggle('active',b.textContent===tab))
- if(tab==='Specimen'){
- el.innerHTML=a?'<h2>Organism '+a.id+'</h2><p>'+a.action+' · generation '+a.gen+' · parents '+(a.parents.join(', ')||'founder')+'</p>'+chips({energy:fmt(a.e),age:a.age,offspring:a.offspring,...Object.fromEntries(Object.entries(a.p).map(([k,v])=>[k,fmt(v)]))})+'<p>Controller inputs · food gradient '+fmt(a.signal[0])+' · neighbor density '+fmt(a.signal[1])+'</p><p>Physical alleles / controller weights (encoded)</p><code>'+a.g.map(n=>n.toFixed(2)).join(' ')+'</code><p><button id="track">'+(follow?'Stop tracking':'Track organism')+'</button></p>':'<h2>Inspect an organism</h2><p>Select a swimmer in the habitat to see its inherited traits, sensory inputs and reproductive history.</p><button id="first">Select a living organism</button>'
- if(a)el.insertAdjacentHTML('beforeend','<small>MOTOR WEIGHTS · TURN (1–4) / SPEED (5–8)</small><div class="weights">'+a.g.slice(8).map((v,i)=>'<i class="'+(v<.5?'neg':'')+'" title="Weight '+(i+1)+': '+fmt(2*v-1)+'" style="height:'+Math.max(3,50*Math.abs(2*v-1))+'px"></i>').join('')+'</div><small>Green positive · ochre negative</small>')
+ if(tab==='جاندار'){
+ el.innerHTML=a?'<h2>جاندار '+a.id+'</h2><p>'+label(a.action)+' · نسل '+a.gen+' · والدین '+(a.parents.join(', ')||'بنیان‌گذار')+'</p>'+chips({energy:fmt(a.e),age:a.age,offspring:a.offspring,...Object.fromEntries(Object.entries(a.p).map(([k,v])=>[k,fmt(v)]))})+'<p>ورودی کنترل‌گر · اختلاف غذای دو سوی جاندار '+fmt(a.signal[0])+' · تراکم همسایه‌ها '+fmt(a.signal[1])+'</p><p>دگره‌های جسمی و وزن‌های رمزگذاری‌شدهٔ کنترل‌گر</p><code>'+a.g.map(n=>n.toFixed(2)).join(' ')+'</code><p><button id="track">'+(follow?'پایان ردیابی':'ردیابی جاندار')+'</button></p>':'<h2>مشاهدهٔ یک جاندار</h2><p>روی یک جاندار در زیستگاه کلیک کنید تا صفات ارثی، ورودی‌های حسی و سابقهٔ تولیدمثل آن را ببینید.</p><button id="first">انتخاب یک جاندار زنده</button>'
+ if(a)el.insertAdjacentHTML('beforeend','<small>وزن‌های حرکتی · چرخش (۱ تا ۴) و سرعت (۵ تا ۸)</small><div class="weights">'+a.g.slice(8).map((v,i)=>'<i class="'+(v<.5?'neg':'')+'" title="وزن '+(i+1)+': '+fmt(2*v-1)+'" style="height:'+Math.max(3,50*Math.abs(2*v-1))+'px"></i>').join('')+'</div><small>سبز: وزن مثبت · اخرایی: وزن منفی</small>')
  if($('track'))$('track').onclick=()=>{follow=!follow;draw();panel()};if($('first'))$('first').onclick=()=>{selected=world.a[0]?.id;panel();draw()}
- }else if(tab==='Events'){el.innerHTML='<h2>Event log</h2><p>'+world.log.slice(-16).reverse().map(e=>'Tick '+e.t+' · '+e.type+' · organism '+e.id).join('<br>')+'</p>'}
- else if(tab==='Lineages'){
+ }else if(tab==='رویدادها'){el.innerHTML='<h2>رویدادهای اخیر</h2><p>'+world.log.slice(-16).reverse().map(e=> 'گام '+e.t+' · '+label(e.type)+' · جاندار '+e.id).join('<br>')+'</p>'}
+ else if(tab==='تبارها'){
  const root=a?.root??world.records.find(v=>v.id===selected)?.root??world.a[0]?.root,record=world.records.find(v=>v.id===selected),nodes=record?[...record.parents,...world.records.filter(v=>v.parents.includes(record.id)).map(v=>v.id)]:[]
- el.innerHTML='<h2>Founder families</h2><p>Family '+(root??'—')+' · '+(world.families[root]?.alive??0)+' living. Select a relative to explore the retained pedigree.</p><div>'+[...new Set(nodes)].slice(0,32).map(id=>'<button data-node="'+id+'">#'+id+'</button>').join(' ')+'</div><p>'+ (record?'Selected #'+record.id+' · generation '+record.gen+' · size '+fmt(record.size):'Select an organism to begin.')+'</p>'+chips(Object.fromEntries(Object.entries(world.families).sort((a,b)=>b[1].born-a[1].born).slice(0,8).map(([id,f])=>['Family '+id,f.alive+' alive / '+f.born+' born'])))
- el.insertAdjacentHTML('beforeend','<p><button id="compareAncestor">Find shared ancestor</button> <output id="ancestorResult"></output></p>')
- $('compareAncestor').onclick=()=>{const other=Number(prompt('Compare selected organism #'+(selected??'—')+' with organism ID'));if(!other)return;const id=commonAncestor(world.records,selected,other);$('ancestorResult').textContent=id?'Closest recorded ancestor #'+id:'No shared ancestor in retained records.'}
+ el.innerHTML='<h2>خانواده‌های بنیان‌گذار</h2><p>خانوادهٔ '+(root??'—')+' · '+(world.families[root]?.alive??0)+' عضو زنده دارد. برای بررسی تبار ثبت‌شده، یکی از خویشاوندان را انتخاب کنید.</p><div>'+[...new Set(nodes)].slice(0,32).map(id=>'<button data-node="'+id+'">#'+id+'</button>').join(' ')+'</div><p>'+ (record?'شناسهٔ انتخاب‌شده: '+record.id+' · نسل '+record.gen+' · اندازه '+fmt(record.size):'برای شروع یک جاندار انتخاب کنید.')+'</p>'+chips(Object.fromEntries(Object.entries(world.families).sort((a,b)=>b[1].born-a[1].born).slice(0,8).map(([id,f])=>['خانوادهٔ '+id,f.alive+' زنده از '+f.born+' تولد'])))
+ el.insertAdjacentHTML('beforeend','<p><button id="compareAncestor">یافتن نیای مشترک</button> <output id="ancestorResult"></output></p>')
+ $('compareAncestor').onclick=()=>{const other=Number(prompt('مقایسهٔ جاندار شمارهٔ '+(selected??'—')+'؛ شناسهٔ جاندار دوم را وارد کنید'));if(!other)return;const id=commonAncestor(world.records,selected,other);$('ancestorResult').textContent=id?'نزدیک‌ترین نیای ثبت‌شده: '+id:'در سوابق موجود نیای مشترکی یافت نشد.'}
  el.onclick=e=>{if(e.target.dataset.node){selected=+e.target.dataset.node;panel();draw()}}
- }else if(tab==='Distributions'){
- el.innerHTML='<h2>Population distributions</h2><p>Trait space · horizontal axis: size allele, vertical axis: climate allele</p><canvas id="scatter" style="width:100%;height:100px"></canvas>'+[['Size',a=>a.g[0]],['Relative age',a=>a.age/a.p.lifespan],['Diet',a=>a.p.diet],['Genetic cluster',a=>cluster(a)/4]].map(([key,f])=>{const bins=[0,0,0,0];world.a.forEach(a=>bins[Math.min(3,Math.floor(f(a)*4))]++);return '<p>'+key+'</p>'+chips(Object.fromEntries(bins.map((n,i)=>[key==='Genetic cluster'?'C'+i:(25*i)+'–'+(25*i+25)+'%',n]))) }).join('')
+ }else if(tab==='توزیع صفات'){
+ el.innerHTML='<h2>توزیع صفات جمعیت</h2><p>فضای صفات · محور افقی: دگرهٔ اندازه، محور عمودی: دگرهٔ دمای مطلوب</p><canvas id="scatter" style="width:100%;height:100px"></canvas>'+[['اندازه',a=>a.g[0]],['سن نسبی',a=>a.age/a.p.lifespan],['گرایش غذایی',a=>a.p.diet],['خوشهٔ ژنتیکی',a=>cluster(a)/4]].map(([key,f])=>{const bins=[0,0,0,0];world.a.forEach(a=>bins[Math.min(3,Math.floor(f(a)*4))]++);return '<p>'+key+'</p>'+chips(Object.fromEntries(bins.map((n,i)=>[key==='خوشهٔ ژنتیکی'?'خوشهٔ '+i:(25*i)+'–'+(25*i+25)+'%',n]))) }).join('')
   const [ctx,width,height]=canvas('scatter');for(const a of world.a){ctx.fillStyle='#47794399';ctx.fillRect(a.g[0]*(width-3),(1-a.g[5])*(height-3),3,3)}
- }else el.innerHTML='<h2>Replicated experiment results</h2><p>Five paired seeds per treatment · endpoint at tick 1,000 · mean ± sample standard deviation.</p>'+archive
+ }else el.innerHTML='<h2>نتیجهٔ تکرار آزمایش‌ها</h2><p>برای هر آزمایش، پنج بذر یکسان به‌کار رفت. اعداد، میانگین و انحراف معیار نمونه در گام ۱۰۰۰ هستند.</p>'+archive
 }
-fetch('./results.json').then(r=>r.json()).then(rows=>{archive='<table><tr><th>Treatment</th><th>Population</th><th>Trait variance</th><th>Extinct families</th></tr>'+rows.map(r=>'<tr>'+r.slice(0,4).map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</table>'})
+fetch('./results.json').then(r=>r.json()).then(rows=>{archive='<table><tr><th>آزمایش</th><th>جمعیت</th><th>واریانس صفات</th><th>خانواده‌های منقرض</th></tr>'+rows.map(r=>'<tr>'+r.slice(0,4).map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+'</table>'})
 worker.onmessage=({data})=>{
  if(data.error){$('notice').textContent=data.error;return}if(data.save){download('evolab-state.json',data.save);return}
  world=data.world;running=data.running
- if(!$('metric').options.length)$('metric').innerHTML=Object.keys(world.history[0]).concat(['birthRate','deathRate','energyRate']).filter(k=>k!=='tick').map(k=>'<option>'+k+'</option>').join('')
- $('pause').textContent=running?'Pause':'Resume';$('tick').textContent='Tick '+fmt(world.tick);$('status').textContent=(running?'● LIVE':'Ⅱ PAUSED')+' / SEED '+world.seed
- $('metrics').innerHTML=Object.entries({Organisms:world.a.length,Births:world.births,Deaths:world.deaths,Families:Object.values(world.families).filter(f=>f.alive).length}).map(([k,v])=>'<div><b>'+fmt(v)+'</b>'+k+'</div>').join('')
+ if(!$('metric').options.length)$('metric').innerHTML=Object.keys(world.history[0]).concat(['birthRate','deathRate','energyRate']).filter(k=>k!=='tick').map(k=>'<option value="'+k+'">'+label(k)+'</option>').join('')
+ $('pause').textContent=running?'توقف':'ادامه';$('tick').textContent= 'گام '+fmt(world.tick);$('status').textContent=(running?'● زنده':'Ⅱ متوقف')+' / بذر '+fmt(world.seed)
+ $('metrics').innerHTML=Object.entries({Organisms:world.a.length,Births:world.births,Deaths:world.deaths,Families:Object.values(world.families).filter(f=>f.alive).length}).map(([k,v])=>'<div><b>'+fmt(v)+'</b>'+label(k)+'</div>').join('')
  draw();graph();if(!document.querySelector('#panel :focus'))panel()
 }
 $('pause').onclick=()=>send('pause');$('step').onclick=()=>send('step');$('speed').onchange=e=>send('speed',{speed:+e.target.value})
@@ -82,17 +83,17 @@ $('map').onpointerdown=e=>{drag=[e.clientX,e.clientY,...pan];e.target.setPointer
 $('map').onpointermove=e=>{if(drag){follow=false;pan=[drag[2]+e.clientX-drag[0],drag[3]+e.clientY-drag[1]];draw()}}
 $('map').onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){
  const r=e.target.getBoundingClientRect(),{s,dx,dy}=transform,x=(e.clientX-r.left-dx)/s,y=(e.clientY-r.top-dy)/s
- selected=world.a.reduce((best,a)=>Math.hypot(a.x-x,a.y-y)<(best?Math.hypot(best.x-x,best.y-y):1.6)?a:best,null)?.id;tab='Specimen';panel();draw()}drag=null}
-$('save').onclick=()=>send('save');$('restore').onclick=()=>pick(s=>{World.restore(s);send('restore',{state:s});$('habitat').textContent='Restored habitat'})
+ selected=world.a.reduce((best,a)=>Math.hypot(a.x-x,a.y-y)<(best?Math.hypot(best.x-x,best.y-y):1.6)?a:best,null)?.id;tab='جاندار';panel();draw()}drag=null}
+$('save').onclick=()=>send('save');$('restore').onclick=()=>pick(s=>{World.restore(s);send('restore',{state:s});$('habitat').textContent='زیستگاه بازیابی‌شده'})
 $('csv').onclick=()=>download('measurements.csv',[Object.keys(world.history[0]),...world.history.map(Object.values)].map(r=>r.join(',')).join('\n'))
 function config(c=world.c,seed=world.seed){
- modal('<h2>Configure experiment</h2><p>Starting an experiment replaces the current run. Speed and color controls apply live.</p><label>Protocol<select id="protocol">'+presets.map(([n],i)=>'<option value="'+i+'" '+(i===preset?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p>'+presets[preset][2]+' '+presets[preset][3]+'</p><form id="settings"><label>Random seed<input type="number" id="seed" value="'+seed+'" required></label>'+Object.entries(defaults).map(([k,v])=>'<label>'+k+'<input id="cfg-'+k+'" '+(typeof v==='boolean'?'type="checkbox" '+(c[k]?'checked':''):'type="number" step="any" required value="'+c[k]+'"')+'></label>').join('')+'<button>Start experiment</button></form><p><button id="exportcfg">Export config</button> <button id="importcfg">Import config</button></p><p id="issue"></p>')
+ modal('<h2>تنظیم آزمایش</h2><p>شروع آزمایش جایگزین اجرای فعلی می‌شود. سرعت و رنگ در همان زیستگاه زنده تغییر می‌کنند.</p><label>نوع آزمایش<select id="protocol">'+presets.map(([n],i)=>'<option value="'+i+'" '+(i===preset?'selected':'')+'>'+n+'</option>').join('')+'</select></label><p>'+presets[preset][2]+' '+presets[preset][3]+'</p><form id="settings"><label>بذر تصادفی<input type="number" id="seed" value="'+seed+'" required></label>'+Object.entries(defaults).map(([k,v])=>'<label>'+label(k)+'<input id="cfg-'+k+'" '+(typeof v==='boolean'?'type="checkbox" '+(c[k]?'checked':''):'type="number" step="any" required value="'+c[k]+'"')+'></label>').join('')+'<button>شروع آزمایش</button></form><p><button id="exportcfg">دریافت تنظیمات</button> <button id="importcfg">بارگذاری تنظیمات</button></p><p id="issue"></p>')
  $('protocol').onchange=e=>{preset=+e.target.value;config({...defaults,...presets[preset][1]},+$('seed').value)}
  const read=()=>Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,typeof v==='boolean'?$('cfg-'+k).checked:+$('cfg-'+k).value]))
- $('settings').onsubmit=e=>{e.preventDefault();try{const c=read(),seed=+$('seed').value;new World(c,seed);reset(c,seed);$('dialog').close()}catch(err){$('issue').textContent=err.message}}
+ $('settings').onsubmit=e=>{e.preventDefault();try{const c=read(),seed=+$('seed').value;new World(c,seed);reset(c,seed);$('dialog').close()}catch(err){$('issue').textContent=(err instanceof SyntaxError?'محتوای فایل معتبر نیست.':err.message)}}
  $('exportcfg').onclick=()=>download('experiment.json',JSON.stringify({preset,c:read(),seed:+$('seed').value},null,2))
  $('importcfg').onclick=()=>pick(s=>{const v=JSON.parse(s);new World(v.c,v.seed);preset=presets[v.preset]?Number(v.preset):0;config({...defaults,...v.c},v.seed>>>0)})
 }
 $('configure').onclick=()=>config()
-$('guide').onclick=()=>modal('<h2>Field guide</h2><p>Pause the habitat and select a swimmer. Use Step to watch one energy transaction cycle. Compare five-seed experiments under Compare.</p><h3>Reading evolution</h3><p>Inheritance transmits alleles from parents. Mutation changes them randomly. Natural selection changes frequencies when inherited differences affect reproductive success. Offspring count measures one component of fitness.</p><p>Random sampling also changes frequencies through genetic drift. A bottleneck magnifies sampling effects. Adaptation is an interpretation requiring replicated evidence.</p><p>Food renewal sets a selection pressure and influences carrying capacity. Diet and climate preferences define possible ecological niches. Colors group size and climate alleles into four bins. Divergence across a barrier alone cannot establish speciation.</p><h3>Evidence and assumptions</h3><p>Counts and energies are observations. Explanations of changes are interpretations. The energy costs, controller and bounded genes are model assumptions.</p>')
+$('guide').onclick=()=>modal('<h2>راهنمای مشاهده</h2><p>زیستگاه را متوقف و یک جاندار را انتخاب کنید. با «یک گام» تغییر انرژی و حرکت آن را دنبال کنید. برای بررسی الگوها در چند اجرای مستقل به «مقایسه» بروید.</p><h3>فرگشت را چگونه بخوانیم؟</h3><p>والدین دگره‌های خود را به فرزندان منتقل می‌کنند. جهش آن‌ها را تصادفی تغییر می‌دهد. اگر تفاوتی ارثی بر موفقیت تولیدمثل اثر بگذارد، انتخاب طبیعی می‌تواند فراوانی آن صفت را تغییر دهد. شمار فرزندان یکی از مؤلفه‌های برازندگی است.</p><p>رانش ژنتیکی تغییر فراوانی دگره‌ها بر اثر نمونه‌گیری تصادفی است. گلوگاه جمعیتی اثر آن را تقویت می‌کند. برای نسبت‌دادن تغییر به سازگاری باید چند اجرای مستقل را بررسی کرد.</p><p>سرعت بازسازی غذا بر فشار انتخاب و ظرفیت برد اثر می‌گذارد. رژیم غذایی و دمای مطلوب در تعریف جایگاه بوم‌شناختی نقش دارند. رنگ‌ها چهار گروه قراردادی بر اساس اندازه و دمای مطلوب را مشخص می‌کنند. جدایی دو جمعیت به‌تنهایی برای اثبات گونه‌زایی کافی نیست.</p><h3>مشاهده و تفسیر</h3><p>تعداد و انرژی را اندازه می‌گیریم؛ علت تغییر آن‌ها را تفسیر می‌کنیم. هزینه‌های انرژی، کنترل‌گر و حدود ژن‌ها فرض‌های مدل هستند.</p>')
 window.onresize=()=>{if(world){draw();graph()}};reset(defaults,42)
