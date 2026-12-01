@@ -1,4 +1,4 @@
-name: Test and deploy EvoLab
+name: آزمون و انتشار آزمایشگاه فرگشت
 on:
   push:
     branches: [main]

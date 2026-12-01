@@ -36,6 +36,17 @@ node scripts/browser.cjs
 node scripts/browser-bench.cjs
 ~~~
 
+## جدایی جغرافیایی
+[مشاهدهٔ نمودار در آزمایشگاه](https://alinazariii.github.io/evolab/#geography)
+
+![مقایسهٔ تنوع دو نیمه در گام هزارم](docs/geography.png)
+
+برای بازتولید ۱۶ جفت اجرای همسان و دادهٔ نمودار از فرمان زیر استفاده کنید.
+
+~~~sh
+node scripts/geography.js
+~~~
+
 ## مطالعه و بازتولید
 
 - [راهنمای کار و طرح هشت آزمایش](docs/USER_GUIDE.md)
